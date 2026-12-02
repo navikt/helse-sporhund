@@ -6,6 +6,7 @@ import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 class DialogTest {
     @Test
@@ -131,5 +132,50 @@ class DialogTest {
         dialog.gjenåpne()
 
         assertEquals(Dialogstatus.PurringSendt, dialog.status)
+    }
+
+    @Test
+    fun `kvittering på FraNav-melding setter kvitteringMottatt uten å endre status`() {
+        val fraNavMelding = lagFraNavMelding()
+        val dialog = lagDialog(melding = fraNavMelding)
+
+        dialog.mottaKvittering(fraNavMelding.id, avvist = false)
+
+        assertTrue((dialog.meldinger.single() as Dialogmelding.FraNav).kvitteringMottatt)
+        assertEquals(Dialogstatus.ForespørselSendt, dialog.status)
+    }
+
+    @Test
+    fun `avvist kvittering på FraNav-melding setter kvitteringMottatt og status Avvist`() {
+        val fraNavMelding = lagFraNavMelding()
+        val dialog = lagDialog(melding = fraNavMelding)
+
+        dialog.mottaKvittering(fraNavMelding.id, avvist = true)
+
+        assertTrue((dialog.meldinger.single() as Dialogmelding.FraNav).kvitteringMottatt)
+        assertEquals(Dialogstatus.Avvist, dialog.status)
+    }
+
+    @Test
+    fun `kvittering på purring setter kvitteringMottatt`() {
+        val purring = lagFraSystemMelding()
+        val dialog = lagDialog()
+        dialog.nyMelding(purring)
+
+        dialog.mottaKvittering(purring.id, avvist = false)
+
+        val lagretPurring = dialog.meldinger.filterIsInstance<Dialogmelding.FraSystem>().single()
+        assertTrue(lagretPurring.kvitteringMottatt)
+    }
+
+    @Test
+    fun `avvist kvittering på purring setter status Avvist`() {
+        val purring = lagFraSystemMelding()
+        val dialog = lagDialog()
+        dialog.nyMelding(purring)
+
+        dialog.mottaKvittering(purring.id, avvist = true)
+
+        assertEquals(Dialogstatus.Avvist, dialog.status)
     }
 }

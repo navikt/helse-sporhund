@@ -6,7 +6,6 @@ import no.nav.helse.sporhund.domain.Dialogmelding
 import no.nav.helse.sporhund.domain.Dialogstatus
 import no.nav.helse.sporhund.domain.testhelpers.lagDialog
 import no.nav.helse.sporhund.domain.testhelpers.lagFraNavMelding
-import no.nav.helse.sporhund.domain.testhelpers.lagFraSystemMelding
 import no.nav.helse.sporhund.infrastructure.db.objectMapper
 import no.nav.helse.sporhund.infrastructure.kafka.testhelpers.lagDialogmeldingFraBehandlerKafkaDto
 import org.apache.kafka.clients.consumer.ConsumerRecord
@@ -69,50 +68,6 @@ class DialogmeldingHåndtererTest {
         val melding = lagretDialog.meldinger.first() as Dialogmelding.FraNav
         assertTrue(melding.kvitteringMottatt)
         assertEquals(Dialogstatus.ForespørselSendt, lagretDialog.status)
-    }
-
-    @Test
-    fun `AVVIST status setter kvitteringMottatt og endrer status til Avvist`() {
-        val fraNavMelding = lagFraNavMelding()
-        val dialog = lagDialog(melding = fraNavMelding)
-        transactionProvider.dialogRepository.lagre(dialog)
-
-        håndterer.håndter(lagStatusRecord(bestillingUuid = fraNavMelding.id.value, status = "AVVIST"))
-
-        val lagretDialog = transactionProvider.dialogRepository.finnDialog(dialog.conversationRef)
-        assertNotNull(lagretDialog)
-        val melding = lagretDialog.meldinger.first() as Dialogmelding.FraNav
-        assertTrue(melding.kvitteringMottatt)
-        assertEquals(Dialogstatus.Avvist, lagretDialog.status)
-    }
-
-    @Test
-    fun `OK status setter kvitteringMottatt på FraSystem-melding (purring)`() {
-        val fraSystemMelding = lagFraSystemMelding()
-        val dialog = lagDialog(melding = lagFraNavMelding())
-        dialog.nyMelding(fraSystemMelding)
-        transactionProvider.dialogRepository.lagre(dialog)
-
-        håndterer.håndter(lagStatusRecord(bestillingUuid = fraSystemMelding.id.value, status = "OK"))
-
-        val lagretDialog = transactionProvider.dialogRepository.finnDialog(dialog.conversationRef)
-        assertNotNull(lagretDialog)
-        val purring = lagretDialog.meldinger.filterIsInstance<Dialogmelding.FraSystem>().first()
-        assertTrue(purring.kvitteringMottatt)
-    }
-
-    @Test
-    fun `AVVIST status på purring endrer status til Avvist`() {
-        val fraSystemMelding = lagFraSystemMelding()
-        val dialog = lagDialog(melding = lagFraNavMelding())
-        dialog.nyMelding(fraSystemMelding)
-        transactionProvider.dialogRepository.lagre(dialog)
-
-        håndterer.håndter(lagStatusRecord(bestillingUuid = fraSystemMelding.id.value, status = "AVVIST"))
-
-        val lagretDialog = transactionProvider.dialogRepository.finnDialog(dialog.conversationRef)
-        assertNotNull(lagretDialog)
-        assertEquals(Dialogstatus.Avvist, lagretDialog.status)
     }
 
     @Test
