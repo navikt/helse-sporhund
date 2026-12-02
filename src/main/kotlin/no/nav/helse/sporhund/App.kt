@@ -46,10 +46,11 @@ import no.nav.helse.sporhund.infrastructure.db.DataSourceBuilder
 import no.nav.helse.sporhund.infrastructure.db.DbConfig
 import no.nav.helse.sporhund.infrastructure.db.PgTransactionProvider
 import no.nav.helse.sporhund.infrastructure.db.objectMapper
+import no.nav.helse.sporhund.infrastructure.kafka.DialogmeldingHåndterer
 import no.nav.helse.sporhund.infrastructure.kafka.KafkaConfig
-import no.nav.helse.sporhund.infrastructure.kafka.KafkaConsumerJobb
 import no.nav.helse.sporhund.infrastructure.kafka.KafkaDialogmeldingSender
 import no.nav.helse.sporhund.infrastructure.kafka.ReadTopics
+import org.apache.kafka.clients.consumer.ConsumerConfig
 import org.slf4j.LoggerFactory
 import java.net.URI
 import java.util.*
@@ -179,13 +180,12 @@ fun app(
 
     val transactionProvider = PgTransactionProvider(dataSourceBuilder.build())
     val personPseudoIdProvider = ValkeyPersonPseudoIdProvider(personPseudoIdConfig)
-    val kafkaConsumerJobb =
-        KafkaConsumerJobb(
-            topics = kafkaConfig.readTopics,
-            consumerGroupId = System.getenv("KAFKA_CONSUMER_GROUP_ID") ?: "local-group",
-            readyToConsume = running,
-            consumerProducerFactory = factory,
-            transactionProvider = transactionProvider,
+    val recordConsumer =
+        factory.createRecordConsumer(
+            groupId = System.getenv("KAFKA_CONSUMER_GROUP_ID") ?: "local-group",
+            topics = kafkaConfig.readTopics.alleTopics,
+            properties = Properties().apply { this[ConsumerConfig.AUTO_OFFSET_RESET_CONFIG] = "latest" },
+            håndterer = DialogmeldingHåndterer(kafkaConfig.readTopics, transactionProvider)::håndter,
         )
     val accessTokenProvider =
         TexasClient(
@@ -238,11 +238,12 @@ fun app(
                         it.engine.stop()
                     }
                 // Jobbene blokkerer tråden sin så lenge appen kjører, så de må ikke ta tråder fra Dispatchers.Default
-                consumerJob = launch(Dispatchers.IO + exceptionHandler) { kafkaConsumerJobb.start() }
+                consumerJob = launch(Dispatchers.IO + exceptionHandler) { recordConsumer.run() }
                 kommandoJob = launch(Dispatchers.IO + exceptionHandler) { kommandoJobb.start(running) }
             }
             this.monitor.subscribe(ApplicationStopping) {
                 running.set(false)
+                recordConsumer.stop()
                 runBlocking {
                     consumerJob?.join()
                     kommandoJob?.join()

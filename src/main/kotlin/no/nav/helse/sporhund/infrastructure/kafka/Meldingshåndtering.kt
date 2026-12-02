@@ -12,7 +12,7 @@ import tools.jackson.module.kotlin.readValue
 import java.time.ZoneId
 import java.util.*
 
-fun KafkaConsumerJobb.håndterSvarFraBehandler(
+fun DialogmeldingHåndterer.håndterSvarFraBehandler(
     transactionProvider: TransactionProvider,
     record: ConsumerRecord<String, String>,
 ) {
@@ -40,7 +40,7 @@ fun KafkaConsumerJobb.håndterSvarFraBehandler(
     }
 }
 
-fun KafkaConsumerJobb.håndterStatusOppdatering(
+fun DialogmeldingHåndterer.håndterStatusOppdatering(
     transactionProvider: TransactionProvider,
     record: ConsumerRecord<String, String>,
 ) {
