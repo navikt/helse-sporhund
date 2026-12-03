@@ -1,5 +1,5 @@
 [versions]
-tbd-libs = "20261201.1510"
+tbd-libs = "20261202.0840"
 smiley4KtorOpenapiTools = "5.7.0"
 smiley4SchemaKenerator = "2.7.2"
 ktor = "3.6.1"
@@ -10,7 +10,7 @@ logback = "1.6.8"
 logstash = "9.0"
 auth0 = "4.6.2"
 cloudSqlSocketFactory = "1.31.1"
-sykepengerGradlePlugins = "20261201.2040"
+sykepengerGradlePlugins = "20261202.0800"
 
 [libraries]
 tbd-naisful-app = { module = "com.github.navikt.tbd-libs:naisful-app", version.ref = "tbd-libs" }
