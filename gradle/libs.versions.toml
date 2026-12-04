@@ -2,7 +2,7 @@
 tbd-libs = "20261202.0840"
 smiley4KtorOpenapiTools = "5.7.0"
 smiley4SchemaKenerator = "2.7.2"
-ktor = "3.6.1"
+ktor = "3.6.2"
 testcontainers = "2.0.5"
 flyway = "13.13.0"
 jackson = "3.3.0"
